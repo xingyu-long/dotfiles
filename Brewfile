@@ -28,5 +28,6 @@ brew "wget"
 if OS.mac?
   cask "font-jetbrains-mono-nerd-font"
   cask "wezterm"
+  cask "rex-app"        # terminal + multiplexer (rex/init.lua)
   brew "mole"
 end
