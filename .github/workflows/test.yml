@@ -7,28 +7,32 @@ on:
     branches: [main]
 
 jobs:
-  # Static analysis
-  shellcheck:
+  # Render every template and lint the run scripts
+  templates:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Run ShellCheck
-        run: find . -type f -name "*.sh" -exec shellcheck {} +
-
-  # Format check
-  shfmt:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install shfmt
-        run: sudo apt-get install -y shfmt
-      - name: Check formatting
-        run: shfmt -d .
+      - name: Install chezmoi and shellcheck
+        run: |
+          sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"
+          sudo apt-get install -y shellcheck
+      - name: Render templates and scripts
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          mkdir -p "$HOME/.config/chezmoi"
+          printf '[data]\n  work = false\n' > "$HOME/.config/chezmoi/chezmoi.toml"
+          chezmoi apply --source "$PWD" --destination "$(mktemp -d)" --dry-run --exclude scripts
+      - name: ShellCheck run scripts
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          for f in home/.chezmoiscripts/*.tmpl; do
+            chezmoi execute-template --source "$PWD" <"$f" | shellcheck -
+          done
 
   # Full install smoke test inside Docker (Linux / Homebrew Linux path)
   test-linux:
     runs-on: ubuntu-latest
-    needs: [shellcheck, shfmt]
+    needs: [templates]
     steps:
       - uses: actions/checkout@v4
 
@@ -43,7 +47,7 @@ jobs:
             brew list sheldon >/dev/null && echo 'sheldon: OK' &&
             command -v starship >/dev/null && echo 'starship: OK' &&
             command -v delta >/dev/null && echo 'delta: OK' &&
-            [ -L \$HOME/.zshrc ] && echo '.zshrc symlink: OK' &&
-            [ -L \$HOME/.config/lazygit/config.yml ] && echo 'lazygit config link: OK' &&
+            [ -f \$HOME/.zshrc ] && echo '.zshrc: OK' &&
+            [ -f \$HOME/.config/lazygit/config.yml ] && echo 'lazygit config: OK' &&
             [ -z \"\$(zsh -i -c exit 2>&1)\" ] && echo 'zsh starts without errors: OK'
           "

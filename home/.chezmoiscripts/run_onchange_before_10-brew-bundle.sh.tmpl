@@ -1,0 +1,20 @@
+#!/bin/bash
+# Installs Homebrew if missing, then everything in the Brewfile.
+# Re-runs whenever the Brewfile changes.
+# Brewfile hash: {{ include "../Brewfile" | sha256sum }}
+set -eu
+
+for brew in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
+	[ -x "$brew" ] && eval "$("$brew" shellenv)" && break
+done
+
+if ! command -v brew >/dev/null 2>&1; then
+	echo "Installing Homebrew..."
+	NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+	for brew in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
+		[ -x "$brew" ] && eval "$("$brew" shellenv)" && break
+	done
+fi
+
+# --no-upgrade: outdated packages count as installed
+brew bundle --no-upgrade --file="{{ joinPath .chezmoi.sourceDir ".." "Brewfile" }}"

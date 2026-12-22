@@ -1,0 +1,11 @@
+#!/bin/bash
+# Downloads the sheldon plugins. Re-runs whenever the plugin list changes.
+# plugins.toml hash: {{ include "dot_config/sheldon/plugins.toml" | sha256sum }}
+set -eu
+
+for brew in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
+	[ -x "$brew" ] && eval "$("$brew" shellenv)" && break
+done
+
+command -v sheldon >/dev/null 2>&1 || { echo "sheldon not installed; skipping" >&2; exit 0; }
+sheldon lock

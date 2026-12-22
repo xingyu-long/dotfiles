@@ -8,6 +8,7 @@
 brew "sheldon"          # plugin manager (sheldon/plugins.toml)
 brew "starship"         # prompt (starship/starship.toml)
 brew "fzf"
+brew "chezmoi"        # dotfiles manager (this repo)
 
 # Editor and git
 brew "neovim"

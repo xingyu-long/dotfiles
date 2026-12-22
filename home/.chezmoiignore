@@ -1,0 +1,7 @@
+{{ if eq .chezmoi.os "darwin" -}}
+# macOS reads lazygit and VS Code from ~/Library/Application Support
+.config/lazygit
+.config/Code
+{{- else -}}
+Library
+{{- end }}

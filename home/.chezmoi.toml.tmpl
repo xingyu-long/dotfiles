@@ -1,0 +1,4 @@
+# Asked once per machine by `chezmoi init`; answers are stored in
+# ~/.config/chezmoi/chezmoi.toml. Use them in templates as {{ .work }}.
+[data]
+    work = {{ promptBoolOnce . "work" "Is this a work machine" }}

@@ -1,44 +1,39 @@
 # Dotfiles
 
-A comprehensive collection of development environment configurations for macOS and Linux, featuring modern tools and optimized workflows.
+Development environment configuration for macOS and Linux, managed with [chezmoi](https://www.chezmoi.io).
 
 ![CI](https://github.com/xingyu-long/dotfiles/actions/workflows/test.yml/badge.svg)
 
 ## Quick Start
 
-**Fresh machine — one-liner install:**
+**New machine, one command** (installs chezmoi, clones this repo, applies it):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/xingyu-long/dotfiles/main/bootstrap.sh | bash
+sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply xingyu-long
 ```
 
-**Already cloned the repo:**
+It asks once whether this is a work machine, installs Homebrew if missing, runs `brew bundle`, and writes the config files.
+
+**Already have chezmoi:**
 
 ```bash
-./install.sh
+chezmoi init --apply xingyu-long
 ```
 
-The installation script is **idempotent** — safe to run multiple times. By default it prints one summary line per step:
-
-```
-dotfiles · darwin · ~/dotfiles
-
-[1/3] packages  ✓ 17 present, nothing to install                             2s
-[2/3] links     ✓ 9 up to date                                               <1s
-[3/3] plugins   ✓ 2 sheldon plugins                                          <1s
-
-Done in 2s. Open a new terminal, or run: source ~/.zshrc
-```
+## Daily use
 
 | Command | What it does |
 |---|---|
-| `./install.sh` | run every step (quiet summary) |
-| `./install.sh -v` | also show every detail and the tools' own output |
-| `./install.sh -n` | **dry run**: show what would be installed, linked or backed up, and change nothing |
-| `./install.sh links` | run one step: `packages`, `links` or `plugins` (they can be combined, e.g. `-n links plugins`) |
-| `./install.sh --help` | usage |
+| `chezmoi update` | pull the repo and apply it on this machine |
+| `chezmoi diff` | preview what would change on this machine |
+| `chezmoi apply` | apply the repo to this machine |
+| `chezmoi edit ~/.zshrc` | edit the source file for a managed file (`--apply` to apply on save) |
+| `chezmoi re-add ~/.config/nvim/lazy-lock.json` | copy a change made directly in `$HOME` back into the repo |
+| `chezmoi cd` | open a shell in the repo to commit and push |
 
-If a step fails, its last log lines are printed under it, the other steps still run, and the exit status is non-zero. `NO_COLOR=1` turns colors off; output is plain when it isn't a terminal.
+**Edit on one machine, apply on another:** commit and push from the first machine, then run `chezmoi update` on the other (`ssh host 'chezmoi update'`; on a Linuxbrew host without a login shell use `/home/linuxbrew/.linuxbrew/bin/chezmoi`).
+
+If a managed file was edited by hand on a machine, chezmoi shows the difference and asks before overwriting it.
 
 ## What's Included
 
@@ -48,73 +43,50 @@ If a step fails, its last log lines are printed under it, the other steps still 
 | **Neovim** | Modern Vim with LazyVim configuration |
 | **Starship** | Fast, customizable shell prompt |
 | **LazyGit** | Terminal UI for Git |
-| **Rex** | Terminal + multiplexer; keybindings in `rex/init.lua` |
-| **VS Code** | Editor settings and configuration |
-
-## Installation Process
-
-`install.sh` runs three steps, in order:
-
-1. **packages** — installs Homebrew if needed, then everything in the `Brewfile` with `brew bundle` (missing packages only; nothing is upgraded). Casks, such as the Nerd Font, Rex and VS Code, are installed on macOS only.
-2. **links** — creates symlinks from every `links.prop` (all OSes) and `links.<os>.prop` (`darwin` or `linux`) in the component folders.
-3. **plugins** — downloads the sheldon plugins.
-
-A failing step doesn't abort the others; all failures are listed at the end and the exit status is non-zero.
-
-**When a destination file already exists**, the script asks what to do (backup / overwrite / skip, capital letter = all). With no terminal (CI, `curl | bash`) it backs the file up to `<file>.backup.<timestamp>` instead of skipping it. Override with `DOTFILES_ON_CONFLICT=backup|overwrite|skip`.
+| **Rex** | Terminal + multiplexer; keybindings in `home/dot_config/rex/init.lua` |
+| **VS Code** | Editor settings |
 
 ## Repository Structure
 
 ```
 dotfiles/
-├── bootstrap.sh            # One-liner entry point (clones repo + runs install.sh)
-├── install.sh              # Main installation script
-├── Dockerfile.test         # Docker image for local testing
+├── .chezmoiroot            # "home": chezmoi's source files live in home/
 ├── Brewfile                # Homebrew packages, casks and fonts
-├── zsh/
-│   ├── .zshrc
-│   └── links.prop
-├── lazyvim/                # Neovim configuration
-│   ├── init.lua
-│   ├── lazyvim.json
-│   ├── links.prop
-│   └── lua/
-├── sheldon/
-│   ├── plugins.toml
-│   └── links.prop
-├── starship/
-│   ├── starship.toml
-│   └── links.prop
-├── rex/
-│   ├── init.lua
-│   └── links.prop
-├── lazygit/
-│   ├── config.yml
-│   ├── links.darwin.prop   # macOS reads ~/Library/Application Support/lazygit
-│   └── links.linux.prop    # Linux reads ~/.config/lazygit
-├── vscode/
-│   ├── settings.json
-│   ├── links.darwin.prop
-│   └── links.linux.prop
+├── Dockerfile.test         # Linux install smoke test
+└── home/
+    ├── .chezmoi.toml.tmpl  # per-machine questions (asked once)
+    ├── .chezmoiignore      # files that only apply to one OS
+    ├── .chezmoiscripts/    # run on apply: brew bundle, sheldon lock
+    ├── dot_zshrc.tmpl      # ~/.zshrc
+    ├── dot_config/         # ~/.config/{nvim,sheldon,starship,rex,lazygit,Code}
+    └── Library/            # macOS-only copies of the lazygit and VS Code configs
 ```
 
-## Symlinks (via `links.prop`)
-
-Each component folder contains a `links.prop` file defining mappings in the form `$DOTFILES/path=$HOME/path`. Only `$DOTFILES` and `$HOME` are expanded, and paths may contain spaces. Use `links.darwin.prop` or `links.linux.prop` for entries that only apply to one OS.
+File names carry the meaning: `dot_` becomes `.`, and `.tmpl` marks a [template](https://www.chezmoi.io/user-guide/templating/).
 
 | Source | Destination |
 |---|---|
-| `zsh/.zshrc` | `~/.zshrc` |
-| `sheldon/plugins.toml` | `~/.config/sheldon/plugins.toml` |
-| `lazyvim/` | `~/.config/nvim` |
-| `starship/starship.toml` | `~/.config/starship/starship.toml` |
-| `rex/init.lua` | `~/.config/rex/init.lua` |
-| `lazygit/config.yml` | macOS: `~/Library/Application Support/lazygit/config.yml`, Linux: `~/.config/lazygit/config.yml` |
-| `vscode/settings.json` | macOS: `~/Library/Application Support/Code/User/settings.json`, Linux: `~/.config/Code/User/settings.json` |
+| `home/dot_zshrc.tmpl` | `~/.zshrc` |
+| `home/dot_config/nvim/` | `~/.config/nvim` |
+| `home/dot_config/sheldon/plugins.toml` | `~/.config/sheldon/plugins.toml` |
+| `home/dot_config/starship/starship.toml` | `~/.config/starship/starship.toml` |
+| `home/dot_config/rex/init.lua` | `~/.config/rex/init.lua` |
+| `home/dot_config/lazygit/config.yml` | Linux: `~/.config/lazygit/config.yml`; macOS: `~/Library/Application Support/lazygit/config.yml` |
+| `home/dot_config/Code/User/settings.json` | Linux: `~/.config/Code/User/settings.json`; macOS: `~/Library/Application Support/Code/User/settings.json` |
+
+The macOS copies of the lazygit and VS Code files are templates that `include` the single source file, so each is edited in one place.
+
+## Scripts
+
+Scripts in `home/.chezmoiscripts/` are templates that embed a hash of their input, so they re-run only when it changes:
+
+- `run_onchange_before_10-brew-bundle.sh` installs Homebrew if needed and runs `brew bundle` when the `Brewfile` changes.
+- `run_onchange_after_20-sheldon.sh` runs `sheldon lock` when `plugins.toml` changes.
 
 ## Machine-specific settings
 
-`~/.zshrc` is a symlink to the shared `zsh/.zshrc`, so avoid editing it per machine. Instead, create `~/.zshrc.local`; it is sourced last, is never tracked or overwritten by `install.sh`, and can override anything. Use it for work-only paths, env vars and secrets:
+- **Per-machine answers** are stored in `~/.config/chezmoi/chezmoi.toml` (for example `work`). Use them in templates as `{{ .work }}`; the OS is `{{ .chezmoi.os }}`.
+- **`~/.zshrc.local`** is sourced last, is never tracked or overwritten, and can override anything. Use it for secrets and one-off paths:
 
 ```zsh
 # ~/.zshrc.local
@@ -127,69 +99,37 @@ alias k="kubectl"
 ### Local (Docker)
 
 ```bash
-# Full install smoke test
 docker build -f Dockerfile.test -t dotfiles-test .
-
-# Verify installation
-docker run --rm dotfiles-test zsh -c "
-  eval \"\$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)\" &&
-  brew --version && echo 'brew: OK' &&
-  brew list sheldon >/dev/null && echo 'sheldon: OK' &&
-  command -v starship >/dev/null && echo 'starship: OK' &&
-  command -v delta >/dev/null && echo 'delta: OK' &&
-  [ -L \$HOME/.zshrc ] && echo '.zshrc symlink: OK' &&
-  [ -L \$HOME/.config/lazygit/config.yml ] && echo 'lazygit config link: OK' &&
-  [ -z \"\$(zsh -i -c exit 2>&1)\" ] && echo 'zsh starts without errors: OK'
-"
-
-# Interactive shell inside the container
 docker run --rm -it dotfiles-test zsh
 ```
 
-### Linting
+### Without installing anything
 
-Install tools:
 ```bash
-brew install shellcheck shfmt
-```
-
-Run checks:
-```bash
-shellcheck install.sh bootstrap.sh   # static analysis
-shfmt -d .                           # check formatting
-shfmt -w .                           # auto-fix formatting
+chezmoi apply --source "$PWD" --destination "$(mktemp -d)" --dry-run --verbose
 ```
 
 ### CI Pipeline
 
-Every push and pull request to `main` runs three jobs:
-
-```
-shellcheck ─┐
-            ├──► test-linux (Docker)
-shfmt      ─┘
-```
+Every push and pull request to `main` runs two jobs:
 
 | Job | What it does |
 |---|---|
-| `shellcheck` | Static analysis on all `.sh` files |
-| `shfmt` | Format check on all `.sh` files |
-| `test-linux` | Full install inside Docker, verifies brew / sheldon / starship / symlinks |
+| `templates` | Renders every template and shellchecks the rendered run scripts |
+| `test-linux` | Full `chezmoi init --apply` inside Docker, then checks brew / sheldon / starship / config files |
 
 ## Customization
 
-**Add a package:** edit the `Brewfile`
+**Add a package:** edit the `Brewfile`.
 
 ```ruby
 brew "your-package-name"
 cask "your-app"            # macOS only: put inside `if OS.mac?`
 ```
 
-Check it with `brew bundle check --file=Brewfile`.
+**Add a config file:** `chezmoi add ~/.config/tool/config.toml` copies it into the repo with the right name.
 
-**Add a new component:**
-1. Create a folder with your config files
-2. Add a `links.prop` file (or `links.darwin.prop` / `links.linux.prop`) for the symlinks
+**Make a file differ per OS or machine:** rename it to end in `.tmpl` and use `{{ if eq .chezmoi.os "darwin" }}…{{ end }}`, or list it in `home/.chezmoiignore`.
 
 ## Troubleshooting
 
@@ -202,8 +142,11 @@ Run `source ~/.zshrc` or restart your terminal.
 **Homebrew not found after install?**
 Run `eval "$(/opt/homebrew/bin/brew shellenv)"` (macOS) or `eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"` (Linux).
 
+**`lazy-lock.json` keeps showing in `chezmoi diff`?**
+Neovim rewrites it when plugins update. Run `chezmoi re-add ~/.config/nvim/lazy-lock.json` to keep the new versions, or `chezmoi apply` to restore the repo's.
+
 ## Requirements
 
 - macOS or Linux
-- `git` (for cloning)
+- `curl` and `git`
 - Internet connection

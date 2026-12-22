@@ -43,11 +43,11 @@ eval "$(sheldon source)"
 # ---------------------------------------------------------------------------
 alias lg="lazygit"
 alias history="fc -l 1"         # plain zsh `history` shows only the last 16
-if [[ "$OSTYPE" == darwin* ]]; then
-  alias ls="ls -G"
-else
-  alias ls="ls --color=auto"
-fi
+{{ if eq .chezmoi.os "darwin" -}}
+alias ls="ls -G"
+{{- else -}}
+alias ls="ls --color=auto"
+{{- end }}
 
 # ---------------------------------------------------------------------------
 # Prompt (starship)

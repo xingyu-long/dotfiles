@@ -22,4 +22,6 @@ WORKDIR /home/dotfiles
 
 COPY --chown=dotfiles:dotfiles . /home/dotfiles/dotfiles
 
-RUN cd /home/dotfiles/dotfiles && DOTFILES_OVERWRITE_ALL=true bash install.sh -v
+# Install chezmoi, then apply the repo (also installs Homebrew and the Brewfile)
+RUN sh -c "$(curl -fsLS get.chezmoi.io)" -- -b /home/dotfiles/.local/bin && \
+    /home/dotfiles/.local/bin/chezmoi init --apply --source /home/dotfiles/dotfiles --promptBool work=false
