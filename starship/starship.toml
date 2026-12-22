@@ -1,132 +1,77 @@
 "$schema" = 'https://starship.rs/config-schema.json'
 
+# Powerline prompt, ported from Mitchell Hashimoto's Oh My Posh config:
+# https://github.com/mitchellh/nixos-config/blob/main/users/mitchellh/omp.json
+#
+# Layout:   ~/path > branch > (red segment if the last command failed)      Mon Dec 21 14:03:21 -08:00
+#
+# Glyphs are written as \uXXXX escapes (Nerd Font): E0B0 = powerline arrow.
+
 # Keep the prompt snappy: give slow modules up to 500ms, then skip them
 scan_timeout = 30
 command_timeout = 500
 
-# Layout:  # [user @ ]host in ~/path on git:branch o [12:00:00]     (o = clean; dirty shows [$!7?2])
-#          ❯
-# Extra segments (venv, language versions, slow-command time, jobs) only appear
-# when relevant, just before the time.
+add_newline = false
+palette = 'mitchellh'
+
+# The arrow after the path is always drawn, so outside a git repo it shows as a
+# lavender chevron. $status draws the closing arrow(s).
 format = """
-[#](blue) \
 $username\
-$hostname\
 $directory\
+[\uE0B0](fg:grey bg:lavender)\
 $git_branch\
-${custom.git_clean}\
-$git_status\
-$python\
-$nodejs\
-$rust\
-$golang\
-$cmd_duration\
-$jobs\
-$time\
-$line_break\
-$character\
+$git_commit\
+$status \
 """
+right_format = '$time'
 
-# User: only shown over SSH, as root, or when different from the login user
-# (rendered as "user @ host"); hidden on a local login, like on the laptop
+[palettes.mitchellh]
+grey = '#454758'
+lavender = '#AE8FE7'
+text = '#494D64'
+error = '#FF8080'
+root = '#FFEE58'
+
+# Hidden on a local login. Root shows a lightning bolt; SSH shows the user name.
 [username]
-style_user = 'bold cyan'
-style_root = 'bold red'
-format = '[$user]($style)[ @ ](dimmed white)'
+style_root = 'fg:root'
+style_user = 'fg:root'
+format = '[ $user ]($style)'
+aliases = { root = "\uF0E7" }
 
-# Hostname
-[hostname]
-ssh_only = false
-style = 'green'
-format = '[$hostname]($style) '
-
-# Directory: always the full path ("in ~/path")
+# Parent directories are shortened to one letter: ~/D/g/dotfiles
 [directory]
-style = 'bold yellow'
+style = 'fg:#FFFFFF bg:grey'
+format = '[ $path ]($style)'
 home_symbol = '~'
-truncation_length = 0
+truncation_length = 1
 truncate_to_repo = false
-read_only = ' 🔒'
-format = 'in [$path]($style)[$read_only]($read_only_style) '
+fish_style_pwd_dir_length = 1
 
-# Git branch: "on <icon> main". Other icons: U+E0A0 (powerline), U+E725 (git-branch), U+F126 (fork),
-# or no Nerd Font: 'git:' / '⎇ '. Edit the codepoint below, e.g. symbol = "\uE0A0 ".
 [git_branch]
-symbol = ' '
-style = 'bold cyan'
-truncation_length = 32
-truncation_symbol = '…'
-format = 'on [$symbol$branch]($style) '
+only_attached = true
+symbol = "\uE725 "
+style = 'fg:text bg:lavender'
+format = '[ $symbol$branch ]($style)'
 
-# Clean marker: "o" when the work tree has no changes. Starship has no built-in
-# for this, so it runs `git status` once per prompt (+8ms small repo, +25ms big
-# one). Delete this block and the ${custom.git_clean} line above to drop it.
-[custom.git_clean]
-when = 'git rev-parse --is-inside-work-tree >/dev/null 2>&1 && [ -z "$(git status --porcelain 2>/dev/null)" ]'
-symbol = 'o'
-style = 'bold green'
-format = '[$symbol]($style) '
-shell = ['sh']
+# Detached HEAD: show the commit instead of a branch
+[git_commit]
+only_detached = true
+style = 'fg:text bg:lavender'
+format = "[ \uF417 $hash ]($style)"
 
-# Git status:  $ stash  !N modified  +N staged  ?N untracked  ⇡⇣ ahead/behind
-[git_status]
-style = 'bold red'
-format = '([\[$all_status$ahead_behind\]]($style) )'
-conflicted = '='
-ahead = '⇡${count}'
-behind = '⇣${count}'
-diverged = '⇕⇡${ahead_count}⇣${behind_count}'
-untracked = '?${count}'
-stashed = '\$'
-modified = '!${count}'
-staged = '+${count}'
-renamed = '»${count}'
-deleted = '✘${count}'
+# Closing arrow: plain after success, via a red segment after a failure
+[status]
+disabled = false
+format = '$symbol'
+success_symbol = "[\uE0B0](fg:lavender)"
+symbol = "[\uE0B0](fg:lavender bg:error)[ \uE20F ](fg:#FFFFFF bg:error)[\uE0B0](fg:error)"
+recognize_signal_code = false
+map_symbol = false
 
-# Python: only shown when a virtualenv is active (built-in, no subprocess per prompt)
-[python]
-detect_extensions = []
-detect_files = []
-detect_folders = []
-pyenv_version_name = false
-style = 'yellow'
-symbol = ' '
-format = '[$symbol${version}\(${virtualenv}\)]($style) '
-
-# Other languages: shown only in a matching project
-[nodejs]
-symbol = ' '
-format = '[$symbol$version](green) '
-
-[rust]
-symbol = '󱘗 '
-format = '[$symbol$version](red) '
-
-[golang]
-symbol = ' '
-format = '[$symbol$version](cyan) '
-
-# Slow commands
-[cmd_duration]
-min_time = 3_000
-style = 'yellow'
-format = '[$duration]($style) '
-
-# Background jobs
-[jobs]
-symbol = '✦'
-style = 'bold blue'
-number_threshold = 1
-format = '[$symbol$number]($style) '
-
-# Time, at the end of the first line
 [time]
 disabled = false
-style = 'dimmed white'
-time_format = '%T'
-format = '[\[$time\]]($style)'
-
-# Character: green when the last command succeeded, red when it failed
-[character]
-success_symbol = '[❯](bold green)'
-error_symbol = '[❯](bold red)'
+style = 'fg:lavender'
+time_format = '%a %b %e %H:%M:%S %:z'
+format = '[$time]($style)'
