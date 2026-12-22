@@ -51,17 +51,7 @@
     "terminal.integrated.copyOnSelection": true,
     // ================== terminal ====================
   
-    // To improve performance
-    "extensions.experimental.affinity": {
-      "asvetliakov.vscode-neovim": 1
-    },
     // ================ vim ==================
-
-    // ================ Neovim ==================
-    "vscode-neovim.neovimExecutablePaths.darwin": "/usr/local/bin/nvim",
-    "vscode-neovim.neovimInitVimPaths.darwin": "$HOME/.config/nvim/init.vim",
-    
-    // ================ Neovim ==================
 
     "python.analysis.extraPaths": [],
     "cmake.configureOnOpen": false,

@@ -8,7 +8,6 @@
 brew "sheldon"          # plugin manager (sheldon/plugins.toml)
 brew "starship"         # prompt (starship/starship.toml)
 brew "fzf"
-brew "tmux"
 
 # Editor and git
 brew "neovim"
@@ -27,7 +26,6 @@ brew "wget"
 # macOS apps and fonts (casks do not exist on Linux)
 if OS.mac?
   cask "font-jetbrains-mono-nerd-font"
-  cask "wezterm"
   cask "rex-app"        # terminal + multiplexer (rex/init.lua)
   brew "mole"
 end

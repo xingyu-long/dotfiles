@@ -25,7 +25,7 @@ dotfiles · darwin · ~/dotfiles
 
 [1/3] packages  ✓ 17 present, nothing to install                             2s
 [2/3] links     ✓ 9 up to date                                               <1s
-[3/3] plugins   ✓ 2 sheldon, 6 tmux plugins                                  <1s
+[3/3] plugins   ✓ 2 sheldon plugins                                          <1s
 
 Done in 2s. Open a new terminal, or run: source ~/.zshrc
 ```
@@ -46,20 +46,18 @@ If a step fails, its last log lines are printed under it, the other steps still 
 |---|---|
 | **Zsh + sheldon** | Shell with plugins (autosuggestions, syntax highlighting); per-machine overrides in `~/.zshrc.local` |
 | **Neovim** | Modern Vim with LazyVim configuration |
-| **Tmux** | Terminal multiplexer with TPM plugins |
 | **Starship** | Fast, customizable shell prompt |
 | **LazyGit** | Terminal UI for Git |
-| **Alacritty** | GPU-accelerated terminal emulator |
-| **WezTerm** | Cross-platform terminal emulator |
+| **Rex** | Terminal + multiplexer; keybindings in `rex/init.lua` |
 | **VS Code** | Editor settings and configuration |
 
 ## Installation Process
 
 `install.sh` runs three steps, in order:
 
-1. **packages** — installs Homebrew if needed, then everything in the `Brewfile` with `brew bundle` (missing packages only; nothing is upgraded). Casks, such as the Nerd Font, Alacritty, WezTerm and VS Code, are installed on macOS only.
+1. **packages** — installs Homebrew if needed, then everything in the `Brewfile` with `brew bundle` (missing packages only; nothing is upgraded). Casks, such as the Nerd Font, Rex and VS Code, are installed on macOS only.
 2. **links** — creates symlinks from every `links.prop` (all OSes) and `links.<os>.prop` (`darwin` or `linux`) in the component folders.
-3. **plugins** — downloads the sheldon plugins and installs TPM and the tmux plugins.
+3. **plugins** — downloads the sheldon plugins.
 
 A failing step doesn't abort the others; all failures are listed at the end and the exit status is non-zero.
 
@@ -76,10 +74,6 @@ dotfiles/
 ├── zsh/
 │   ├── .zshrc
 │   └── links.prop
-├── alacritty/
-│   ├── alacritty.toml
-│   ├── dracula.toml
-│   └── links.prop
 ├── lazyvim/                # Neovim configuration
 │   ├── init.lua
 │   ├── lazyvim.json
@@ -91,7 +85,8 @@ dotfiles/
 ├── starship/
 │   ├── starship.toml
 │   └── links.prop
-├── tmux/
+├── rex/
+│   ├── init.lua
 │   └── links.prop
 ├── lazygit/
 │   ├── config.yml
@@ -99,12 +94,8 @@ dotfiles/
 │   └── links.linux.prop    # Linux reads ~/.config/lazygit
 ├── vscode/
 │   ├── settings.json
-│   ├── vscode_init.vim
 │   ├── links.darwin.prop
 │   └── links.linux.prop
-└── wezterm/
-    ├── wezterm.lua
-    └── colors/
 ```
 
 ## Symlinks (via `links.prop`)
@@ -115,10 +106,9 @@ Each component folder contains a `links.prop` file defining mappings in the form
 |---|---|
 | `zsh/.zshrc` | `~/.zshrc` |
 | `sheldon/plugins.toml` | `~/.config/sheldon/plugins.toml` |
-| `alacritty/alacritty.toml` | `~/.config/alacritty/alacritty.toml` |
 | `lazyvim/` | `~/.config/nvim` |
 | `starship/starship.toml` | `~/.config/starship/starship.toml` |
-| `tmux/.tmux.conf` | `~/.tmux.conf` |
+| `rex/init.lua` | `~/.config/rex/init.lua` |
 | `lazygit/config.yml` | macOS: `~/Library/Application Support/lazygit/config.yml`, Linux: `~/.config/lazygit/config.yml` |
 | `vscode/settings.json` | macOS: `~/Library/Application Support/Code/User/settings.json`, Linux: `~/.config/Code/User/settings.json` |
 
@@ -149,8 +139,7 @@ docker run --rm dotfiles-test zsh -c "
   command -v delta >/dev/null && echo 'delta: OK' &&
   [ -L \$HOME/.zshrc ] && echo '.zshrc symlink: OK' &&
   [ -L \$HOME/.config/lazygit/config.yml ] && echo 'lazygit config link: OK' &&
-  [ -z \"\$(zsh -i -c exit 2>&1)\" ] && echo 'zsh starts without errors: OK' &&
-  [ -d \$HOME/.tmux/plugins/tpm ] && echo 'tpm: OK'
+  [ -z \"\$(zsh -i -c exit 2>&1)\" ] && echo 'zsh starts without errors: OK'
 "
 
 # Interactive shell inside the container
@@ -185,7 +174,7 @@ shfmt      ─┘
 |---|---|
 | `shellcheck` | Static analysis on all `.sh` files |
 | `shfmt` | Format check on all `.sh` files |
-| `test-linux` | Full install inside Docker, verifies brew / sheldon / starship / symlinks / TPM |
+| `test-linux` | Full install inside Docker, verifies brew / sheldon / starship / symlinks |
 
 ## Customization
 
@@ -206,9 +195,6 @@ Check it with `brew bundle check --file=Brewfile`.
 
 **nvim-treesitter error?**
 Run `:TSInstall lua` to reinstall the parser.
-
-**Tmux plugins not loading?**
-Press `Ctrl+A, Shift+I` inside a tmux session to reinstall.
 
 **Shell prompt not showing correctly?**
 Run `source ~/.zshrc` or restart your terminal.

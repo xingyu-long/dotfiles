@@ -11,7 +11,7 @@
 # Steps:
 #   packages   Homebrew + everything in the Brewfile (missing packages only)
 #   links      symlinks from */links.prop and */links.<darwin|linux>.prop
-#   plugins    sheldon plugins, TPM and the tmux plugins
+#   plugins    sheldon plugins
 #
 # When a link destination already exists (DOTFILES_ON_CONFLICT=backup|overwrite|skip):
 #   - interactive terminal: asks
@@ -285,14 +285,13 @@ step_links() {
 }
 
 # ---------------------------------------------------------------------------
-# Step: plugins (sheldon, tmux)
+# Step: plugins (sheldon)
 # ---------------------------------------------------------------------------
 step_plugins() {
 	command -v brew &>/dev/null || brew_shellenv || true
 
-	local tpm_dir="$HOME/.tmux/plugins/tpm" n_sheldon n_tmux parts=()
+	local n_sheldon parts=()
 	n_sheldon=$(grep -c '^\[plugins\.' "$DOTFILES/sheldon/plugins.toml")
-	n_tmux=$(grep -c '^set -g @plugin' "$DOTFILES/tmux/.tmux.conf")
 
 	# sheldon
 	if ! command -v sheldon &>/dev/null; then
@@ -308,39 +307,6 @@ step_plugins() {
 		parts+=("$n_sheldon sheldon")
 	else
 		bad "sheldon lock failed"
-	fi
-
-	# tmux plugin manager + plugins
-	if ! command -v tmux &>/dev/null; then
-		if $DRY_RUN; then
-			parts+=("tmux not installed yet (needs packages)")
-		else
-			bad "tmux is not installed (run: ./install.sh packages)"
-		fi
-	elif $DRY_RUN; then
-		if [[ -d "$tpm_dir" ]]; then
-			say "TPM is installed; would run: tpm install_plugins"
-		else
-			say "would clone TPM, then run: tpm install_plugins"
-		fi
-		parts+=("would sync $n_tmux tmux")
-	else
-		if [[ ! -d "$tpm_dir" ]]; then
-			if run git clone --quiet https://github.com/tmux-plugins/tpm "$tpm_dir"; then
-				say "cloned TPM"
-			else
-				bad "could not clone TPM"
-			fi
-		fi
-		if [[ -d "$tpm_dir" ]]; then
-			tmux new-session -d -s tpm_install 2>/dev/null || true
-			if run "$tpm_dir/bin/install_plugins"; then
-				parts+=("$n_tmux tmux")
-			else
-				bad "tmux plugin install failed"
-			fi
-			tmux kill-session -t tpm_install 2>/dev/null || true
-		fi
 	fi
 
 	SUMMARY=$(join_parts "${parts[@]+"${parts[@]}"}")

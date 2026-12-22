@@ -56,7 +56,7 @@ for key, dir in pairs(nav) do
     title = "Navigate " .. dir .. " (vim-aware)",
     run = function(ctx)
       if in_vim(ctx) then
-        -- nvim handles it; at its edge it calls `rex focus` (lazyvim tmux-navigator.lua)
+        -- nvim handles it; at its edge it calls `rex focus` (lazyvim rex-navigator.lua)
         rex.client.queue("pane.send_key", { key = "ctrl+" .. key })
       else
         rex.client.queue("pane.focus", { direction = dir, wrap = false })
