@@ -20,20 +20,28 @@ It asks once whether this is a work machine, installs Homebrew if missing, runs 
 chezmoi init --apply xingyu-long
 ```
 
+**Already have a clone of this repo:** point chezmoi at it once; the location is saved in `~/.config/chezmoi/chezmoi.toml`.
+
+```bash
+chezmoi init --apply --source ~/path/to/dotfiles
+```
+
 ## Daily use
+
+Files in `$HOME` are copies of the ones in this repo. Edit either side, then sync: `chezmoi apply` copies repo to `$HOME`, `chezmoi re-add` copies `$HOME` to repo.
 
 | Command | What it does |
 |---|---|
 | `chezmoi update` | pull the repo and apply it on this machine |
 | `chezmoi diff` | preview what would change on this machine |
 | `chezmoi apply` | apply the repo to this machine |
-| `chezmoi edit ~/.zshrc` | edit the source file for a managed file (`--apply` to apply on save) |
-| `chezmoi re-add ~/.config/nvim/lazy-lock.json` | copy a change made directly in `$HOME` back into the repo |
+| `chezmoi edit --apply ~/.zshrc` | edit the repo's copy and apply it when you save and quit |
+| `chezmoi re-add ~/.zshrc` | copy a change made directly in `$HOME` back into the repo (not for templates) |
 | `chezmoi cd` | open a shell in the repo to commit and push |
 
 **Edit on one machine, apply on another:** commit and push from the first machine, then run `chezmoi update` on the other (`ssh host 'chezmoi update'`; on a Linuxbrew host without a login shell use `/home/linuxbrew/.linuxbrew/bin/chezmoi`).
 
-If a managed file was edited by hand on a machine, chezmoi shows the difference and asks before overwriting it.
+If a managed file was edited by hand on a machine, chezmoi asks before overwriting it.
 
 ## What's Included
 
@@ -44,7 +52,6 @@ If a managed file was edited by hand on a machine, chezmoi shows the difference 
 | **Starship** | Fast, customizable shell prompt |
 | **LazyGit** | Terminal UI for Git |
 | **Rex** | Terminal + multiplexer; keybindings in `home/dot_config/rex/init.lua` |
-| **VS Code** | Editor settings |
 
 ## Repository Structure
 
@@ -55,26 +62,23 @@ dotfiles/
 ├── Dockerfile.test         # Linux install smoke test
 └── home/
     ├── .chezmoi.toml.tmpl  # per-machine questions (asked once)
-    ├── .chezmoiignore      # files that only apply to one OS
     ├── .chezmoiscripts/    # run on apply: brew bundle, sheldon lock
-    ├── dot_zshrc.tmpl      # ~/.zshrc
-    ├── dot_config/         # ~/.config/{nvim,sheldon,starship,rex,lazygit,Code}
-    └── Library/            # macOS-only copies of the lazygit and VS Code configs
+    ├── dot_zshrc           # ~/.zshrc
+    └── dot_config/         # ~/.config/{nvim,sheldon,starship,rex,lazygit}
 ```
 
-File names carry the meaning: `dot_` becomes `.`, and `.tmpl` marks a [template](https://www.chezmoi.io/user-guide/templating/).
+File names carry the meaning: `dot_` becomes `.` and `.tmpl` marks a [template](https://www.chezmoi.io/user-guide/templating/).
 
 | Source | Destination |
 |---|---|
-| `home/dot_zshrc.tmpl` | `~/.zshrc` |
+| `home/dot_zshrc` | `~/.zshrc` |
 | `home/dot_config/nvim/` | `~/.config/nvim` |
 | `home/dot_config/sheldon/plugins.toml` | `~/.config/sheldon/plugins.toml` |
 | `home/dot_config/starship/starship.toml` | `~/.config/starship/starship.toml` |
 | `home/dot_config/rex/init.lua` | `~/.config/rex/init.lua` |
-| `home/dot_config/lazygit/config.yml` | Linux: `~/.config/lazygit/config.yml`; macOS: `~/Library/Application Support/lazygit/config.yml` |
-| `home/dot_config/Code/User/settings.json` | Linux: `~/.config/Code/User/settings.json`; macOS: `~/Library/Application Support/Code/User/settings.json` |
+| `home/dot_config/lazygit/config.yml` | `~/.config/lazygit/config.yml` |
 
-The macOS copies of the lazygit and VS Code files are templates that `include` the single source file, so each is edited in one place.
+On macOS, `LG_CONFIG_FILE` in `.zshrc` points lazygit at `~/.config` instead of `~/Library/Application Support`.
 
 ## Scripts
 
@@ -129,7 +133,7 @@ cask "your-app"            # macOS only: put inside `if OS.mac?`
 
 **Add a config file:** `chezmoi add ~/.config/tool/config.toml` copies it into the repo with the right name.
 
-**Make a file differ per OS or machine:** rename it to end in `.tmpl` and use `{{ if eq .chezmoi.os "darwin" }}…{{ end }}`, or list it in `home/.chezmoiignore`.
+**Make a file differ per OS or machine:** rename it to end in `.tmpl` and use `{{ if eq .chezmoi.os "darwin" }}…{{ end }}`, or list it in a `home/.chezmoiignore` file.
 
 ## Troubleshooting
 

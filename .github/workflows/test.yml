@@ -19,8 +19,7 @@ jobs:
       - name: Render templates and scripts
         run: |
           export PATH="$HOME/.local/bin:$PATH"
-          mkdir -p "$HOME/.config/chezmoi"
-          printf '[data]\n  work = false\n' > "$HOME/.config/chezmoi/chezmoi.toml"
+          chezmoi init --source "$PWD" --promptBool "Is this a work machine=false"
           chezmoi apply --source "$PWD" --destination "$(mktemp -d)" --dry-run --exclude scripts
       - name: ShellCheck run scripts
         run: |

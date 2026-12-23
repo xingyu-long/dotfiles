@@ -1,4 +1,8 @@
 # Asked once per machine by `chezmoi init`; answers are stored in
-# ~/.config/chezmoi/chezmoi.toml. Use them in templates as {{ .work }}.
+# ~/.config/chezmoi/chezmoi.toml. Use them in templates as .work.
+
+# Remember where this repo was cloned, so `init --source` only needs it once.
+sourceDir = {{ .chezmoi.workingTree | quote }}
+
 [data]
     work = {{ promptBoolOnce . "work" "Is this a work machine" }}
